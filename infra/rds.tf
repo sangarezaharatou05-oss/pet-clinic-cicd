@@ -12,6 +12,7 @@ resource "aws_secretsmanager_secret_version" "db" {
   secret_string = jsonencode({
     username = var.db_username
     password = random_password.db.result
+    recovery_window_in_days = 0
   })
 }
 
