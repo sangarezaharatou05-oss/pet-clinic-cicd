@@ -2,7 +2,7 @@ name: CI/CD Pipeline - PetClinic
  
 on:
   push:
-    branches: [ dev, main ]
+    branches: [ dev ]
   pull_request:
     branches: [ main ]
 
@@ -24,8 +24,8 @@ env:
   ECS_CLUSTER: ${{ secrets.ECS_CLUSTER }}
   ECS_SERVICE: ${{ secrets.ECS_SERVICE }}
  
-jobs: 
-   gitleaks:
+jobs:
+  gitleaks:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
     steps:
@@ -38,6 +38,35 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: gitleaks
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+ 
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+ 
+      - name: Compile and package (skip tests)
+        run: mvn -B clean package -DskipTests
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: target/*.jar
+          retention-days: 1
+
+
+  
 
 
 
